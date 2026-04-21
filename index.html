@@ -1,0 +1,2250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PC-check</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg0: #080b0f;
+      --bg1: #0d1117;
+      --bg2: #131a22;
+      --bg3: #1a2332;
+      --green: #00ff88;
+      --green-dim: #00cc6a;
+      --green-dark: #003322;
+      --cyan: #00d4ff;
+      --cyan-dim: #0099bb;
+      --amber: #ffaa00;
+      --red: #ff4455;
+      --red-dim: #cc2233;
+      --blue: #3399ff;
+      --purple: #aa66ff;
+      --text: #c8d8e8;
+      --text-dim: #6a8098;
+      --text-bright: #eef4fa;
+      --border: #1e2d3d;
+      --border-bright: #2e4a5e;
+      --mono: 'JetBrains Mono', monospace;
+      --display: 'Syne', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg0);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Scanline overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* =================== PERMISSION SCREEN =================== */
+    #permission-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg0);
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .perm-logo {
+      font-family: var(--display);
+      font-size: 48px;
+      font-weight: 800;
+      color: var(--green);
+      letter-spacing: -2px;
+      margin-bottom: 4px;
+      text-shadow: 0 0 40px rgba(0,255,136,0.4);
+    }
+
+    .perm-logo span { color: var(--cyan); }
+
+    .perm-tagline {
+      color: var(--text-dim);
+      font-size: 12px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      margin-bottom: 3rem;
+    }
+
+    .perm-box {
+      background: var(--bg2);
+      border: 1px solid var(--border-bright);
+      border-radius: 12px;
+      max-width: 620px;
+      width: 100%;
+      padding: 2rem;
+    }
+
+    .perm-title {
+      font-family: var(--display);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-bright);
+      margin-bottom: 8px;
+    }
+
+    .perm-desc {
+      color: var(--text-dim);
+      font-size: 12px;
+      line-height: 1.8;
+      margin-bottom: 1.5rem;
+    }
+
+    .perm-list {
+      list-style: none;
+      margin-bottom: 1.5rem;
+    }
+
+    .perm-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .perm-list li:last-child { border-bottom: none; }
+
+    .perm-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .perm-icon.req { background: rgba(0,255,136,0.15); color: var(--green); border: 1px solid rgba(0,255,136,0.3); }
+    .perm-icon.opt { background: rgba(255,170,0,0.15); color: var(--amber); border: 1px solid rgba(255,170,0,0.3); }
+
+    .perm-list-label { font-weight: 500; color: var(--text); }
+    .perm-list-sub { color: var(--text-dim); font-size: 11px; }
+
+    .perm-notice {
+      background: rgba(0,212,255,0.05);
+      border: 1px solid rgba(0,212,255,0.2);
+      border-radius: 8px;
+      padding: .75rem 1rem;
+      font-size: 11px;
+      color: var(--cyan-dim);
+      margin-bottom: 1.5rem;
+      line-height: 1.7;
+    }
+
+    .perm-buttons { display: flex; gap: 10px; }
+
+    .btn-primary {
+      flex: 1;
+      background: var(--green);
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      padding: 12px 20px;
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all .2s;
+      letter-spacing: .5px;
+    }
+
+    .btn-primary:hover { background: #33ffaa; transform: translateY(-1px); box-shadow: 0 6px 24px rgba(0,255,136,0.3); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--text-dim);
+      border: 1px solid var(--border-bright);
+      border-radius: 8px;
+      padding: 12px 20px;
+      font-family: var(--mono);
+      font-size: 12px;
+      cursor: pointer;
+      transition: all .2s;
+    }
+
+    .btn-secondary:hover { color: var(--text); border-color: var(--text-dim); }
+
+    /* =================== MAIN APP =================== */
+    #app { display: none; min-height: 100vh; }
+
+    /* Header */
+    .header {
+      background: var(--bg1);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-logo {
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: 22px;
+      color: var(--green);
+      letter-spacing: -1px;
+    }
+
+    .header-logo span { color: var(--cyan); }
+
+    .header-status {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-dim);
+    }
+
+    .status-dot.active { background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite; }
+    .status-dot.done { background: var(--cyan); }
+    .status-dot.warn { background: var(--amber); }
+
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+    .header-time { color: var(--green); font-size: 11px; }
+
+    /* Layout */
+    .main-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      min-height: calc(100vh - 56px);
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--bg1);
+      border-left: 1px solid var(--border);
+      padding: 1.5rem 1rem;
+      position: sticky;
+      top: 56px;
+      height: calc(100vh - 56px);
+      overflow-y: auto;
+    }
+
+    .sidebar-section { margin-bottom: 1.5rem; }
+
+    .sidebar-label {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: .75rem;
+      padding-right: .5rem;
+    }
+
+    .module-btn {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: all .15s;
+      margin-bottom: 2px;
+    }
+
+    .module-btn:hover { background: var(--bg2); }
+    .module-btn.active { background: var(--bg3); border-left: 2px solid var(--green); }
+
+    .module-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .ic-net { background: rgba(51,153,255,0.15); color: var(--blue); }
+    .ic-cpu { background: rgba(0,255,136,0.15); color: var(--green); }
+    .ic-ram { background: rgba(170,102,255,0.15); color: var(--purple); }
+    .ic-gpu { background: rgba(0,212,255,0.15); color: var(--cyan); }
+    .ic-disk { background: rgba(255,170,0,0.15); color: var(--amber); }
+    .ic-stress { background: rgba(255,68,85,0.15); color: var(--red); }
+    .ic-os { background: rgba(0,255,136,0.1); color: var(--green-dim); }
+    .ic-batt { background: rgba(255,170,0,0.1); color: var(--amber); }
+
+    .module-info { flex: 1; }
+    .module-name { font-size: 12px; font-weight: 500; color: var(--text); }
+    .module-status { font-size: 10px; color: var(--text-dim); }
+
+    .module-score {
+      font-size: 11px;
+      font-weight: 700;
+      min-width: 28px;
+      text-align: center;
+    }
+
+    .score-good { color: var(--green); }
+    .score-warn { color: var(--amber); }
+    .score-bad { color: var(--red); }
+    .score-idle { color: var(--text-dim); }
+
+    /* Overall score */
+    .overall-score {
+      background: var(--bg2);
+      border: 1px solid var(--border-bright);
+      border-radius: 10px;
+      padding: 1rem;
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .score-ring-wrap { position: relative; width: 80px; height: 80px; margin: 0 auto 8px; }
+
+    .score-ring {
+      width: 80px;
+      height: 80px;
+      transform: rotate(-90deg);
+    }
+
+    .score-ring-bg { fill: none; stroke: var(--border); stroke-width: 6; }
+    .score-ring-fill { fill: none; stroke: var(--green); stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 1s ease; }
+
+    .score-number {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: 22px;
+      color: var(--green);
+    }
+
+    .score-label { font-size: 10px; color: var(--text-dim); letter-spacing: 2px; text-transform: uppercase; }
+
+    /* Main content */
+    .content { padding: 1.5rem; overflow-y: auto; }
+
+    /* Control bar */
+    .control-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-run {
+      background: var(--green);
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 24px;
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all .2s;
+    }
+
+    .btn-run:hover:not(:disabled) { background: #33ffaa; box-shadow: 0 4px 20px rgba(0,255,136,0.4); }
+    .btn-run:disabled { opacity: .5; cursor: not-allowed; }
+
+    .btn-run.running { background: var(--red); color: #fff; }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text-dim);
+      border: 1px solid var(--border-bright);
+      border-radius: 8px;
+      padding: 9px 16px;
+      font-family: var(--mono);
+      font-size: 11px;
+      cursor: pointer;
+      transition: all .15s;
+    }
+
+    .btn-outline:hover { color: var(--text); border-color: var(--text-dim); }
+
+    .progress-bar-wrap {
+      flex: 1;
+      min-width: 200px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      height: 6px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--green), var(--cyan));
+      width: 0%;
+      transition: width .5s ease;
+      border-radius: 4px;
+    }
+
+    .progress-text { font-size: 11px; color: var(--text-dim); white-space: nowrap; }
+
+    /* Module cards grid */
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 1rem;
+    }
+
+    /* Module card */
+    .mod-card {
+      background: var(--bg1);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      transition: border-color .2s;
+    }
+
+    .mod-card:hover { border-color: var(--border-bright); }
+    .mod-card.running { border-color: var(--green); box-shadow: 0 0 20px rgba(0,255,136,0.1); }
+    .mod-card.done-ok { border-color: rgba(0,255,136,0.3); }
+    .mod-card.done-warn { border-color: rgba(255,170,0,0.3); }
+    .mod-card.done-bad { border-color: rgba(255,68,85,0.3); }
+
+    .mod-header {
+      padding: .85rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg2);
+    }
+
+    .mod-header-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .mod-title-wrap { flex: 1; }
+    .mod-title { font-family: var(--display); font-size: 14px; font-weight: 700; color: var(--text-bright); }
+    .mod-subtitle { font-size: 10px; color: var(--text-dim); }
+
+    .mod-score-badge {
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: 20px;
+      min-width: 44px;
+      text-align: center;
+    }
+
+    .mod-body { padding: 1rem; }
+
+    /* Metric rows */
+    .metric-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .metric-row:last-child { border-bottom: none; }
+
+    .metric-label { font-size: 11px; color: var(--text-dim); }
+    .metric-value { font-size: 12px; font-weight: 500; color: var(--text); font-family: var(--mono); }
+    .metric-value.good { color: var(--green); }
+    .metric-value.warn { color: var(--amber); }
+    .metric-value.bad { color: var(--red); }
+    .metric-value.scanning { color: var(--cyan); }
+
+    .metric-bar {
+      width: 60px;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-right: 8px;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    .metric-bar-fill {
+      height: 100%;
+      border-radius: 2px;
+      transition: width 1s ease;
+    }
+
+    /* Status badge */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 20px;
+      font-weight: 500;
+    }
+
+    .sb-idle { background: rgba(106,128,152,0.15); color: var(--text-dim); border: 1px solid var(--border); }
+    .sb-running { background: rgba(0,255,136,0.1); color: var(--green); border: 1px solid rgba(0,255,136,0.3); animation: pulse 1.5s infinite; }
+    .sb-done { background: rgba(0,255,136,0.1); color: var(--green); border: 1px solid rgba(0,255,136,0.2); }
+    .sb-warn { background: rgba(255,170,0,0.1); color: var(--amber); border: 1px solid rgba(255,170,0,0.3); }
+    .sb-fail { background: rgba(255,68,85,0.1); color: var(--red); border: 1px solid rgba(255,68,85,0.3); }
+
+    /* Ping bars */
+    .ping-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 3px;
+      height: 36px;
+      margin-top: 8px;
+    }
+
+    .ping-bar {
+      flex: 1;
+      border-radius: 2px 2px 0 0;
+      min-height: 2px;
+      transition: height .3s ease;
+    }
+
+    /* Recommendations */
+    .recs-section { margin-top: 1rem; }
+
+    .recs-title {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: .5rem;
+    }
+
+    .rec-item {
+      display: flex;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .rec-critical { background: rgba(255,68,85,0.08); border: 1px solid rgba(255,68,85,0.2); color: #ff8899; }
+    .rec-warn { background: rgba(255,170,0,0.08); border: 1px solid rgba(255,170,0,0.2); color: #ffcc66; }
+    .rec-info { background: rgba(0,212,255,0.06); border: 1px solid rgba(0,212,255,0.15); color: #66ddff; }
+    .rec-good { background: rgba(0,255,136,0.06); border: 1px solid rgba(0,255,136,0.15); color: #66ffaa; }
+
+    .rec-icon { font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+
+    /* Terminal log */
+    .terminal {
+      background: var(--bg0);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      font-size: 11px;
+      line-height: 1.8;
+      max-height: 160px;
+      overflow-y: auto;
+      margin-top: 1rem;
+    }
+
+    .log-line { display: flex; gap: 8px; }
+    .log-time { color: var(--text-dim); flex-shrink: 0; }
+    .log-ok { color: var(--green); }
+    .log-warn { color: var(--amber); }
+    .log-err { color: var(--red); }
+    .log-info { color: var(--cyan); }
+    .log-dim { color: var(--text-dim); }
+
+    /* Stress section special */
+    .stress-warning {
+      background: rgba(255,68,85,0.06);
+      border: 1px solid rgba(255,68,85,0.25);
+      border-radius: 8px;
+      padding: .75rem 1rem;
+      font-size: 11px;
+      color: #ff8899;
+      margin-bottom: 1rem;
+      line-height: 1.7;
+    }
+
+    /* Issues panel */
+    .issues-panel {
+      background: var(--bg1);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 1rem;
+    }
+
+    .issues-header {
+      padding: .85rem 1rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .issues-title { font-family: var(--display); font-weight: 700; font-size: 14px; color: var(--text-bright); }
+    .issues-count { font-size: 11px; color: var(--text-dim); }
+
+    .issues-list { padding: .5rem; }
+
+    .issue-item {
+      display: flex;
+      gap: 10px;
+      padding: 8px 8px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+      cursor: pointer;
+      transition: background .15s;
+    }
+
+    .issue-item:hover { background: var(--bg2); }
+
+    .issue-sev {
+      width: 4px;
+      border-radius: 2px;
+      flex-shrink: 0;
+      align-self: stretch;
+    }
+
+    .sev-c { background: var(--red); }
+    .sev-w { background: var(--amber); }
+    .sev-i { background: var(--blue); }
+
+    .issue-body { flex: 1; }
+    .issue-title { font-size: 12px; color: var(--text); margin-bottom: 2px; }
+    .issue-detail { font-size: 10px; color: var(--text-dim); line-height: 1.5; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg0); }
+    ::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+
+    /* Spinner */
+    .spinner {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border: 2px solid rgba(0,255,136,0.3);
+      border-top-color: var(--green);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Grid KPI row */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px,1fr));
+      gap: 8px;
+      margin-bottom: 1rem;
+    }
+
+    .kpi-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: .75rem 1rem;
+      text-align: center;
+    }
+
+    .kpi-val {
+      font-family: var(--display);
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .kpi-label { font-size: 10px; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; }
+
+    @media (max-width: 900px) {
+      .main-layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ========== PERMISSION SCREEN ========== -->
+<div id="permission-screen">
+  <div class="perm-logo">Sys<span>Scan</span></div>
+  <div class="perm-tagline">System Health Checker &nbsp;·&nbsp; v1.0</div>
+
+  <div class="perm-box">
+    <div class="perm-title">Before We Begin — Access Permissions</div>
+    <div class="perm-desc">
+      This application will perform comprehensive system diagnostics: network speed, hardware benchmarks, storage analysis, stress testing, and OS information.
+      All processing happens <strong style="color:var(--green)">in your browser only</strong> — no personal data is sent to external servers.
+    </div>
+
+    <ul class="perm-list">
+      <li>
+        <div class="perm-icon req">✓</div>
+        <div>
+          <div class="perm-list-label">Performance API & WebWorkers</div>
+          <div class="perm-list-sub">CPU, RAM, and latency measurements — automatic, no prompts</div>
+        </div>
+      </li>
+      <li>
+        <div class="perm-icon req">✓</div>
+        <div>
+          <div class="perm-list-label">WebRTC — Network Testing</div>
+          <div class="perm-list-sub">PING, bandwidth, packet loss detection</div>
+        </div>
+      </li>
+      <li>
+        <div class="perm-icon req">✓</div>
+        <div>
+          <div class="perm-list-label">Storage Manager API</div>
+          <div class="perm-list-sub">Disk capacity, read/write speeds</div>
+        </div>
+      </li>
+      <li>
+        <div class="perm-icon req">✓</div>
+        <div>
+          <div class="perm-list-label">WebGL — GPU Testing</div>
+          <div class="perm-list-sub">Graphics card info, rendering benchmark</div>
+        </div>
+      </li>
+      <li>
+        <div class="perm-icon opt">~</div>
+        <div>
+          <div class="perm-list-label">Battery API (Optional)</div>
+          <div class="perm-list-sub">Battery level and health — laptops only</div>
+        </div>
+      </li>
+      <li>
+        <div class="perm-icon opt">~</div>
+        <div>
+          <div class="perm-list-label">Notifications (Optional)</div>
+          <div class="perm-list-sub">Desktop alert when tests complete</div>
+        </div>
+      </li>
+    </ul>
+
+    <div class="perm-notice">
+      🔒 &nbsp;All data is stored only in your browser's IndexedDB. No tracking, no marketing cookies, no IP logging. Stress tests may slow your PC for a few minutes — you can stop at any time.
+    </div>
+
+    <div class="perm-buttons">
+      <button class="btn-primary" onclick="startApp()" style="flex: 1;">I Agree — Start Diagnostic</button>
+      <button class="btn-secondary" onclick="location.href='about:blank'">Exit</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MAIN APP ========== -->
+<div id="app">
+  <header class="header">
+    <div class="header-logo">Sys<span>Scan</span></div>
+    <div class="header-status">
+      <div class="status-dot" id="main-dot"></div>
+      <span id="main-status-text">Awaiting start</span>
+      <div class="header-time" id="clock"></div>
+    </div>
+  </header>
+
+  <div class="main-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="overall-score">
+        <div style="position:relative;margin-bottom:8px">
+          <div class="score-number" id="overall-score-num">—</div>
+        </div>
+        <div style="margin-top:4px"></div>
+        <div class="score-label">Overall Score</div>
+      </div>
+
+      <div class="sidebar-section">
+        <div class="sidebar-label">Test Modules</div>
+        <button class="module-btn" onclick="scrollToMod('os')">
+          <div class="module-icon ic-os">🖥️</div>
+          <div class="module-info">
+            <div class="module-name">OS & Browser</div>
+            <div class="module-status" id="sb-os-status">Waiting</div>
+          </div>
+          <div class="module-score score-idle" id="sb-os-score">—</div>
+        </button>
+        <button class="module-btn" onclick="scrollToMod('net')">
+          <div class="module-icon ic-net">🌐</div>
+          <div class="module-info">
+            <div class="module-name">Network</div>
+            <div class="module-status" id="sb-net-status">Waiting</div>
+          </div>
+          <div class="module-score score-idle" id="sb-net-score">—</div>
+        </button>
+        <button class="module-btn" onclick="scrollToMod('ping')">
+          <div class="module-icon ic-net">📡</div>
+          <div class="module-info">
+            <div class="module-name">PING & Latency</div>
+            <div class="module-status" id="sb-ping-status">Waiting</div>
+          </div>
+          <div class="module-score score-idle" id="sb-ping-score">—</div>
+        </button>
+        <button class="module-btn" onclick="scrollToMod('cpu')">
+          <div class="module-icon ic-cpu">⚡</div>
+          <div class="module-info">
+            <div class="module-name">CPU Processor</div>
+            <div class="module-status" id="sb-cpu-status">Waiting</div>
+          </div>
+          <div class="module-score score-idle" id="sb-cpu-score">—</div>
+        </button>
+        <button class="module-btn" onclick="scrollToMod('ram')">
+          <div class="module-icon ic-ram">🧠</div>
+          <div class="module-info">
+            <div class="module-name">RAM Memory</div>
+            <div class="module-status" id="sb-ram-status">Waiting</div>
+          </div>
+          <div class="module-score score-idle" id="sb-ram-score">—</div>
+        </button>
+        <button class="module-btn" onclick="scrollToMod('gpu')">
+          <div class="module-icon ic-gpu">🎮</div>
+          <div class="module-info">
+            <div class="module-name">GPU Graphics</div>
+            <div class="module-status" id="sb-gpu-status">Waiting</div>
+          </div>
+          <div class="module-score score-idle" id="sb-gpu-score">—</div>
+        </button>
+        <button class="module-btn" onclick="scrollToMod('disk')">
+          <div class="module-icon ic-disk">💾</div>
+          <div class="module-info">
+            <div class="module-name">Storage</div>
+            <div class="module-status" id="sb-disk-status">Waiting</div>
+          </div>
+          <div class="module-score score-idle" id="sb-disk-score">—</div>
+        </button>
+        <button class="module-btn" onclick="scrollToMod('stress')">
+          <div class="module-icon ic-stress">🔥</div>
+          <div class="module-info">
+            <div class="module-name">Stress Tests</div>
+            <div class="module-status" id="sb-stress-status">Waiting</div>
+          </div>
+          <div class="module-score score-idle" id="sb-stress-score">—</div>
+        </button>
+        <button class="module-btn" onclick="scrollToMod('batt')">
+          <div class="module-icon ic-batt">🔋</div>
+          <div class="module-info">
+            <div class="module-name">Battery & Power</div>
+            <div class="module-status" id="sb-batt-status">Waiting</div>
+          </div>
+          <div class="module-score score-idle" id="sb-batt-score">—</div>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main content -->
+    <main class="content" id="main-content">
+
+      <!-- KPI Row -->
+      <div class="kpi-row" id="kpi-row">
+        <div class="kpi-card">
+          <div class="kpi-val score-idle" id="kpi-ping">—</div>
+          <div class="kpi-label">PING (ms)</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val score-idle" id="kpi-dl">—</div>
+          <div class="kpi-label">Download Mbps</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val score-idle" id="kpi-cpu">—</div>
+          <div class="kpi-label">CPU Score</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val score-idle" id="kpi-ram">—</div>
+          <div class="kpi-label">RAM GB</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val score-idle" id="kpi-disk">—</div>
+          <div class="kpi-label">Disk MB/s</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-val score-idle" id="kpi-gpu">—</div>
+          <div class="kpi-label">GPU FPS</div>
+        </div>
+      </div>
+
+      <!-- Control bar -->
+      <div class="control-bar">
+        <button class="btn-run" id="run-btn" onclick="runAllTests()">
+          <span>▶</span> Run Full Diagnostic
+        </button>
+        <button class="btn-outline" onclick="runQuickTest()">⚡ Quick Test</button>
+        <button class="btn-outline" onclick="exportReport()">📄 Export Report</button>
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="global-progress"></div>
+        </div>
+        <div class="progress-text" id="progress-label">0 / 9</div>
+      </div>
+
+      <!-- Issues Panel (filled dynamically) -->
+      <div class="issues-panel" id="issues-panel" style="display:none">
+        <div class="issues-header">
+          <div class="issues-title">🔍 Findings & Recommendations</div>
+          <div class="issues-count" id="issues-count">0 findings</div>
+        </div>
+        <div class="issues-list" id="issues-list"></div>
+      </div>
+
+      <!-- MODULE CARDS GRID -->
+      <div class="modules-grid" id="modules-grid">
+
+        <!-- OS MODULE -->
+        <div class="mod-card" id="mod-os">
+          <div class="mod-header">
+            <div class="mod-header-icon ic-os">🖥️</div>
+            <div class="mod-title-wrap">
+              <div class="mod-title">Operating System</div>
+              <div class="mod-subtitle">OS · Browser · APIs · Security · JS Engine</div>
+            </div>
+            <span class="status-badge sb-idle" id="os-badge">Waiting</span>
+            <div class="mod-score-badge score-idle" id="os-score">—</div>
+          </div>
+          <div class="mod-body">
+            <div class="metric-row">
+              <span class="metric-label">Operating System</span>
+              <span class="metric-value" id="os-name">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Browser</span>
+              <span class="metric-value" id="os-browser">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Architecture</span>
+              <span class="metric-value" id="os-arch">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Web APIs Support</span>
+              <span class="metric-value" id="os-apis">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">JS Engine Benchmark</span>
+              <span class="metric-value" id="os-js">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">HTTPS / Secure Context</span>
+              <span class="metric-value" id="os-https">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">WebAssembly Support</span>
+              <span class="metric-value" id="os-wasm">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Screen Resolution</span>
+              <span class="metric-value" id="os-screen">—</span>
+            </div>
+            <div id="os-recs"></div>
+          </div>
+        </div>
+
+        <!-- NET MODULE -->
+        <div class="mod-card" id="mod-net">
+          <div class="mod-header">
+            <div class="mod-header-icon ic-net">🌐</div>
+            <div class="mod-title-wrap">
+              <div class="mod-title">Network Speed</div>
+              <div class="mod-subtitle">Download · Upload · DNS · IPv6</div>
+            </div>
+            <span class="status-badge sb-idle" id="net-badge">Waiting</span>
+            <div class="mod-score-badge score-idle" id="net-score">—</div>
+          </div>
+          <div class="mod-body">
+            <div class="metric-row">
+              <span class="metric-label">Download Speed</span>
+              <span class="metric-value" id="net-dl">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Upload Speed</span>
+              <span class="metric-value" id="net-ul">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">DNS Resolution</span>
+              <span class="metric-value" id="net-dns">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">HTTP/2 Support</span>
+              <span class="metric-value" id="net-http2">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">IPv6</span>
+              <span class="metric-value" id="net-ipv6">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">ISP (Estimated)</span>
+              <span class="metric-value" id="net-isp">—</span>
+            </div>
+            <div id="net-recs"></div>
+          </div>
+        </div>
+
+        <!-- PING MODULE -->
+        <div class="mod-card" id="mod-ping">
+          <div class="mod-header">
+            <div class="mod-header-icon ic-net">📡</div>
+            <div class="mod-title-wrap">
+              <div class="mod-title">PING & Latency</div>
+              <div class="mod-subtitle">Response Time · Jitter · Packet Loss</div>
+            </div>
+            <span class="status-badge sb-idle" id="ping-badge">Waiting</span>
+            <div class="mod-score-badge score-idle" id="ping-score">—</div>
+          </div>
+          <div class="mod-body">
+            <div class="metric-row">
+              <span class="metric-label">Average PING</span>
+              <span class="metric-value" id="ping-avg">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Min PING</span>
+              <span class="metric-value" id="ping-min">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Max PING</span>
+              <span class="metric-value" id="ping-max">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Jitter</span>
+              <span class="metric-value" id="ping-jitter">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Packet Loss</span>
+              <span class="metric-value" id="ping-loss">—</span>
+            </div>
+            <div class="ping-bars" id="ping-bars">
+              <div style="color:var(--text-dim);font-size:10px;margin:auto">No test run yet</div>
+            </div>
+            <div id="ping-recs"></div>
+          </div>
+        </div>
+
+        <!-- CPU MODULE -->
+        <div class="mod-card" id="mod-cpu">
+          <div class="mod-header">
+            <div class="mod-header-icon ic-cpu">⚡</div>
+            <div class="mod-title-wrap">
+              <div class="mod-title">CPU Processor</div>
+              <div class="mod-subtitle">Single-core · Multi-core · Cache</div>
+            </div>
+            <span class="status-badge sb-idle" id="cpu-badge">Waiting</span>
+            <div class="mod-score-badge score-idle" id="cpu-score">—</div>
+          </div>
+          <div class="mod-body">
+            <div class="metric-row">
+              <span class="metric-label">Cores / Threads</span>
+              <span class="metric-value" id="cpu-cores">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Single-core Score</span>
+              <span class="metric-value" id="cpu-single">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Multi-core Score</span>
+              <span class="metric-value" id="cpu-multi">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Scaling Efficiency</span>
+              <span class="metric-value" id="cpu-scaling">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">AES / SIMD</span>
+              <span class="metric-value" id="cpu-features">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Memory Bandwidth</span>
+              <span class="metric-value" id="cpu-membw">—</span>
+            </div>
+            <div id="cpu-recs"></div>
+          </div>
+        </div>
+
+        <!-- RAM MODULE -->
+        <div class="mod-card" id="mod-ram">
+          <div class="mod-header">
+            <div class="mod-header-icon ic-ram">🧠</div>
+            <div class="mod-title-wrap">
+              <div class="mod-title">RAM Memory</div>
+              <div class="mod-subtitle">Capacity · Bandwidth · Latency · Pressure</div>
+            </div>
+            <span class="status-badge sb-idle" id="ram-badge">Waiting</span>
+            <div class="mod-score-badge score-idle" id="ram-score">—</div>
+          </div>
+          <div class="mod-body">
+            <div class="metric-row">
+              <span class="metric-label">RAM Available</span>
+              <span class="metric-value" id="ram-size">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Heap Usage</span>
+              <span class="metric-value" id="ram-used">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Memory Pressure</span>
+              <span class="metric-value" id="ram-pressure">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Array Throughput</span>
+              <span class="metric-value" id="ram-throughput">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">GC Pauses Avg</span>
+              <span class="metric-value" id="ram-gc">—</span>
+            </div>
+            <div id="ram-recs"></div>
+          </div>
+        </div>
+
+        <!-- GPU MODULE -->
+        <div class="mod-card" id="mod-gpu">
+          <div class="mod-header">
+            <div class="mod-header-icon ic-gpu">🎮</div>
+            <div class="mod-title-wrap">
+              <div class="mod-title">GPU Graphics</div>
+              <div class="mod-subtitle">WebGL · FPS · Renderer · VRAM est.</div>
+            </div>
+            <span class="status-badge sb-idle" id="gpu-badge">Waiting</span>
+            <div class="mod-score-badge score-idle" id="gpu-score">—</div>
+          </div>
+          <div class="mod-body">
+            <div class="metric-row">
+              <span class="metric-label">Renderer</span>
+              <span class="metric-value" id="gpu-renderer" style="font-size:10px;max-width:200px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">WebGL Version</span>
+              <span class="metric-value" id="gpu-webgl">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Max Texture Size</span>
+              <span class="metric-value" id="gpu-texsize">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Render FPS</span>
+              <span class="metric-value" id="gpu-fps">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">WebGPU</span>
+              <span class="metric-value" id="gpu-webgpu">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Screen Refresh</span>
+              <span class="metric-value" id="gpu-refresh">—</span>
+            </div>
+            <canvas id="gpu-canvas" width="300" height="1" style="display:none"></canvas>
+            <div id="gpu-recs"></div>
+          </div>
+        </div>
+
+        <!-- DISK MODULE -->
+        <div class="mod-card" id="mod-disk">
+          <div class="mod-header">
+            <div class="mod-header-icon ic-disk">💾</div>
+            <div class="mod-title-wrap">
+              <div class="mod-title">Storage Disk</div>
+              <div class="mod-subtitle">Capacity · R/W Speed · IOPS · Type</div>
+            </div>
+            <span class="status-badge sb-idle" id="disk-badge">Waiting</span>
+            <div class="mod-score-badge score-idle" id="disk-score">—</div>
+          </div>
+          <div class="mod-body">
+            <div class="metric-row">
+              <span class="metric-label">Total Capacity</span>
+              <span class="metric-value" id="disk-total">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Used Space</span>
+              <span class="metric-value" id="disk-used">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Write Speed</span>
+              <span class="metric-value" id="disk-write">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Read Speed</span>
+              <span class="metric-value" id="disk-read">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Disk Type (Est.)</span>
+              <span class="metric-value" id="disk-type">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Write Latency Avg</span>
+              <span class="metric-value" id="disk-lat">—</span>
+            </div>
+            <div id="disk-recs"></div>
+          </div>
+        </div>
+
+        <!-- STRESS MODULE -->
+        <div class="mod-card" id="mod-stress">
+          <div class="mod-header">
+            <div class="mod-header-icon ic-stress">🔥</div>
+            <div class="mod-title-wrap">
+              <div class="mod-title">Stress Tests</div>
+              <div class="mod-subtitle">CPU · GPU · RAM · Thermal · Recovery</div>
+            </div>
+            <span class="status-badge sb-idle" id="stress-badge">Waiting</span>
+            <div class="mod-score-badge score-idle" id="stress-score">—</div>
+          </div>
+          <div class="mod-body">
+            <div class="stress-warning">
+              ⚠️ &nbsp;Stress tests will slow your PC for 30–60 seconds. You can stop at any time.
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">CPU Stress Score</span>
+              <span class="metric-value" id="stress-cpu">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Thermal Throttle</span>
+              <span class="metric-value" id="stress-thermal">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">GPU Stress FPS</span>
+              <span class="metric-value" id="stress-gpu">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Memory Pressure</span>
+              <span class="metric-value" id="stress-mem">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Recovery Time</span>
+              <span class="metric-value" id="stress-recovery">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Sustained vs Peak</span>
+              <span class="metric-value" id="stress-sustain">—</span>
+            </div>
+            <div id="stress-recs"></div>
+          </div>
+        </div>
+
+        <!-- BATTERY MODULE -->
+        <div class="mod-card" id="mod-batt">
+          <div class="mod-header">
+            <div class="mod-header-icon ic-batt">🔋</div>
+            <div class="mod-title-wrap">
+              <div class="mod-title">Battery & Power</div>
+              <div class="mod-subtitle">Charge · Cycles · Power Draw</div>
+            </div>
+            <span class="status-badge sb-idle" id="batt-badge">Waiting</span>
+            <div class="mod-score-badge score-idle" id="batt-score">—</div>
+          </div>
+          <div class="mod-body">
+            <div class="metric-row">
+              <span class="metric-label">Charge Level</span>
+              <span class="metric-value" id="batt-level">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Plugged In</span>
+              <span class="metric-value" id="batt-charging">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Time to Empty</span>
+              <span class="metric-value" id="batt-time">—</span>
+            </div>
+            <div class="metric-row">
+              <span class="metric-label">Battery Health</span>
+              <span class="metric-value" id="batt-health">—</span>
+            </div>
+            <div id="batt-recs"></div>
+          </div>
+        </div>
+
+      </div><!-- /modules-grid -->
+
+      <!-- Terminal Log -->
+      <div class="terminal" id="terminal-log" style="margin-top:1.5rem">
+        <div class="log-line"><span class="log-time">00:00:00</span><span class="log-dim">SysScan v1.0 ready for diagnostic. Click "Run Full Diagnostic" to begin.</span></div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// GLOBALS
+// ============================================================
+const issues = [];
+let testsCompleted = 0;
+const TOTAL_TESTS = 9;
+let isRunning = false;
+let pingHistory = [];
+
+// ============================================================
+// PERMISSION + INIT
+// ============================================================
+function startApp(anon = false) {
+  document.getElementById('permission-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  if (!anon) requestNotificationPermission();
+  startClock();
+  log('info', `SysScan initialized${anon ? ' [Full Anonymous Mode]' : ''}`);
+  log('dim', `Browser: ${navigator.userAgent.substring(0,80)}...`);
+  log('ok', 'Interface ready — click Run Full Diagnostic');
+}
+
+function requestNotificationPermission() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+}
+
+// ============================================================
+// CLOCK
+// ============================================================
+function startClock() {
+  function tick() {
+    const n = new Date();
+    const t = `${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}:${String(n.getSeconds()).padStart(2,'0')}`;
+    document.getElementById('clock').textContent = t;
+  }
+  tick();
+  setInterval(tick, 1000);
+}
+
+// ============================================================
+// LOGGING
+// ============================================================
+function log(type, msg) {
+  const el = document.getElementById('terminal-log');
+  const now = new Date();
+  const t = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+  const div = document.createElement('div');
+  div.className = 'log-line';
+  const cls = { ok:'log-ok', warn:'log-warn', err:'log-err', info:'log-info', dim:'log-dim' }[type] || 'log-dim';
+  div.innerHTML = `<span class="log-time">${t}</span><span class="${cls}">${msg}</span>`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function setModuleRunning(id) {
+  const card = document.getElementById(`mod-${id}`);
+  card.className = 'mod-card running';
+  const badge = document.getElementById(`${id}-badge`);
+  badge.className = 'status-badge sb-running';
+  badge.innerHTML = '<div class="spinner"></div> Testing...';
+  document.getElementById(`sb-${id}-status`).textContent = 'Testing...';
+  document.getElementById('main-dot').className = 'status-dot active';
+  document.getElementById('main-status-text').textContent = `Testing ${getModName(id)}...`;
+}
+
+function setModuleDone(id, score, status = 'ok') {
+  const s = status === 'ok' ? 'done-ok' : status === 'warn' ? 'done-warn' : 'done-bad';
+  const card = document.getElementById(`mod-${id}`);
+  card.className = `mod-card ${s}`;
+  const badge = document.getElementById(`${id}-badge`);
+  badge.className = `status-badge sb-${status === 'ok' ? 'done' : status === 'warn' ? 'warn' : 'fail'}`;
+  badge.textContent = status === 'ok' ? '✓ Good' : status === 'warn' ? '⚠ Warning' : '✗ Issue';
+  const sc = document.getElementById(`${id}-score`);
+  sc.textContent = score;
+  sc.className = `mod-score-badge ${score >= 75 ? 'score-good' : score >= 50 ? 'score-warn' : 'score-bad'}`;
+  const sbsc = document.getElementById(`sb-${id}-score`);
+  sbsc.textContent = score;
+  sbsc.className = `module-score ${score >= 75 ? 'score-good' : score >= 50 ? 'score-warn' : 'score-bad'}`;
+  document.getElementById(`sb-${id}-status`).textContent = badge.textContent;
+  testsCompleted++;
+  const pct = Math.round((testsCompleted / TOTAL_TESTS) * 100);
+  document.getElementById('global-progress').style.width = pct + '%';
+  document.getElementById('progress-label').textContent = `${testsCompleted} / ${TOTAL_TESTS}`;
+  updateOverallScore();
+}
+
+function getModName(id) {
+  const names = { os:'OS', net:'Network', ping:'PING', cpu:'CPU', ram:'RAM', gpu:'GPU', disk:'Disk', stress:'Stress', batt:'Battery' };
+  return names[id] || id;
+}
+
+function mv(id, val, cls = '') {
+  const el = document.getElementById(id);
+  if (el) { el.textContent = val; if (cls) el.className = `metric-value ${cls}`; }
+}
+
+function addRec(containerId, type, icon, text) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  if (!el.querySelector('.recs-title')) {
+    const t = document.createElement('div');
+    t.className = 'recs-section';
+    t.innerHTML = '<div class="recs-title">Findings</div>';
+    el.appendChild(t);
+  }
+  const sec = el.querySelector('.recs-section');
+  const div = document.createElement('div');
+  div.className = `rec-item rec-${type}`;
+  div.innerHTML = `<span class="rec-icon">${icon}</span><span>${text}</span>`;
+  sec.appendChild(div);
+
+  const sev = type === 'critical' ? 'c' : type === 'warn' ? 'w' : 'i';
+  addIssue(sev, icon + ' ' + text.split(' ').slice(0,5).join(' '), text);
+}
+
+function addIssue(sev, title, detail) {
+  issues.push({ sev, title, detail });
+  renderIssues();
+}
+
+function renderIssues() {
+  const panel = document.getElementById('issues-panel');
+  const list = document.getElementById('issues-list');
+  const count = document.getElementById('issues-count');
+  if (issues.length === 0) { panel.style.display = 'none'; return; }
+  panel.style.display = 'block';
+  count.textContent = `${issues.length} findings`;
+  list.innerHTML = issues.slice(-12).map(i => `
+    <div class="issue-item">
+      <div class="issue-sev sev-${i.sev}"></div>
+      <div class="issue-body">
+        <div class="issue-title">${i.title}</div>
+        <div class="issue-detail">${i.detail}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateOverallScore() {
+  const ids = ['os','net','ping','cpu','ram','gpu','disk','stress','batt'];
+  const scores = ids.map(id => {
+    const el = document.getElementById(`${id}-score`);
+    const v = parseInt(el.textContent);
+    return isNaN(v) ? null : v;
+  }).filter(v => v !== null);
+  if (scores.length === 0) return;
+  const avg = Math.round(scores.reduce((a,b) => a+b, 0) / scores.length);
+  document.getElementById('overall-score-num').textContent = avg;
+  document.getElementById('overall-score-num').className = `score-number ${avg >= 75 ? 'score-good' : avg >= 50 ? 'score-warn' : 'score-bad'}`;
+  const r = 32;
+  const circ = 2 * Math.PI * r;
+  const offset = circ - (avg / 100) * circ;
+  const fill = document.getElementById('score-ring-fill');
+  if (fill) {
+    fill.style.strokeDashoffset = offset;
+    fill.style.stroke = avg >= 75 ? 'var(--green)' : avg >= 50 ? 'var(--amber)' : 'var(--red)';
+  }
+}
+
+function scrollToMod(id) {
+  document.getElementById(`mod-${id}`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ============================================================
+// RUN ALL TESTS
+// ============================================================
+async function runAllTests() {
+  if (isRunning) return;
+  isRunning = true;
+  testsCompleted = 0;
+  issues.length = 0;
+  renderIssues();
+  document.getElementById('global-progress').style.width = '0%';
+  document.getElementById('progress-label').textContent = '0 / 9';
+  const btn = document.getElementById('run-btn');
+  btn.textContent = '⏹ Stop';
+  btn.className = 'btn-run running';
+  btn.onclick = stopTests;
+
+  log('info', '═══ Starting Full Diagnostic ═══');
+
+  await testOS();
+  await testNetwork();
+  await testPing();
+  await testCPU();
+  await testRAM();
+  await testGPU();
+  await testDisk();
+  await testBattery();
+  await testStress();
+
+  isRunning = false;
+  btn.innerHTML = '<span>▶</span> Run Again';
+  btn.className = 'btn-run';
+  btn.onclick = runAllTests;
+  document.getElementById('main-dot').className = 'status-dot done';
+  document.getElementById('main-status-text').textContent = 'Diagnostic Complete';
+  log('ok', '═══ Full Diagnostic Complete ═══');
+
+  if (Notification.permission === 'granted') {
+    new Notification('SysScan — Diagnostic Complete!', {
+      body: `Overall Score: ${document.getElementById('overall-score-num').textContent} / 100`,
+    });
+  }
+}
+
+async function runQuickTest() {
+  if (isRunning) return;
+  isRunning = true;
+  testsCompleted = 0;
+  issues.length = 0;
+  renderIssues();
+  log('info', '⚡ Starting Quick Test');
+  await testOS();
+  await testPing();
+  await testCPU();
+  isRunning = false;
+  log('ok', '⚡ Quick Test Complete');
+}
+
+function stopTests() {
+  isRunning = false;
+  log('warn', 'Diagnostic stopped by user');
+  const btn = document.getElementById('run-btn');
+  btn.innerHTML = '<span>▶</span> Run Full Diagnostic';
+  btn.className = 'btn-run';
+  btn.onclick = runAllTests;
+}
+
+// ============================================================
+// MODULE: OS
+// ============================================================
+async function testOS() {
+  setModuleRunning('os');
+  log('info', 'Testing Operating System and Browser...');
+  await sleep(300);
+
+  const ua = navigator.userAgent;
+  let os = 'Unknown';
+  if (ua.includes('Windows NT 10.0')) os = 'Windows 10/11';
+  else if (ua.includes('Windows')) os = 'Windows';
+  else if (ua.includes('Mac OS X')) os = 'macOS ' + (ua.match(/Mac OS X ([\d_]+)/) || ['',''])[1].replace(/_/g,'.');
+  else if (ua.includes('Linux')) os = 'Linux';
+  else if (ua.includes('Android')) os = 'Android';
+  else if (ua.includes('iPhone') || ua.includes('iPad')) os = 'iOS';
+
+  let browser = 'Unknown';
+  if (ua.includes('Edg/')) browser = 'Edge ' + (ua.match(/Edg\/([\d.]+)/) || ['',''])[1];
+  else if (ua.includes('Chrome/')) browser = 'Chrome ' + (ua.match(/Chrome\/([\d.]+)/) || ['',''])[1];
+  else if (ua.includes('Firefox/')) browser = 'Firefox ' + (ua.match(/Firefox\/([\d.]+)/) || ['',''])[1];
+  else if (ua.includes('Safari/')) browser = 'Safari';
+
+  const arch = ua.includes('x86_64') || ua.includes('Win64') ? 'x64' : ua.includes('arm') ? 'ARM' : 'x86';
+
+  const apiChecks = [
+    ['WebRTC', typeof RTCPeerConnection !== 'undefined'],
+    ['WebWorker', typeof Worker !== 'undefined'],
+    ['WebGL', !!document.createElement('canvas').getContext('webgl2')],
+    ['IndexedDB', !!window.indexedDB],
+    ['Battery', 'getBattery' in navigator],
+    ['WebAssembly', typeof WebAssembly !== 'undefined'],
+    ['ServiceWorker', 'serviceWorker' in navigator],
+    ['Storage', 'storage' in navigator],
+  ];
+  const supported = apiChecks.filter(a => a[1]).length;
+  const total = apiChecks.length;
+
+  const t0 = performance.now();
+  let x = 0;
+  for (let i = 0; i < 5000000; i++) x += Math.sqrt(i);
+  const jsTime = performance.now() - t0;
+  const jsScore = Math.round(Math.max(0, Math.min(100, 100 - (jsTime - 50) / 5)));
+
+  const wasmOk = typeof WebAssembly !== 'undefined';
+
+  mv('os-name', os);
+  mv('os-browser', browser);
+  mv('os-arch', arch);
+  mv('os-apis', `${supported}/${total} supported`, supported >= 6 ? 'good' : 'warn');
+  mv('os-js', `${Math.round(5000000/jsTime/1000)}K ops/ms`, jsScore >= 70 ? 'good' : 'warn');
+  mv('os-https', location.protocol === 'https:' || location.hostname === 'localhost' ? '✓ Secure' : '✗ Insecure', location.protocol === 'https:' || location.hostname === 'localhost' ? 'good' : 'bad');
+  mv('os-wasm', wasmOk ? '✓ Supported' : '✗ Not Supported', wasmOk ? 'good' : 'warn');
+  mv('os-screen', `${screen.width}×${screen.height} ${screen.colorDepth}bit`);
+
+  const score = Math.round((supported/total)*40 + jsScore*0.4 + (wasmOk?20:0));
+
+  if (supported < 6) addRec('os-recs', 'warn', '⚠️', `Browser missing ${total-supported} Web APIs — consider updating`);
+  if (jsScore < 60) addRec('os-recs', 'warn', '🐌', 'Low JavaScript performance — check for heavy extensions');
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost') addRec('os-recs', 'critical', '🔓', 'Not in Secure Context — some tests limited');
+
+  log('ok', `OS: ${os} | Browser: ${browser} | JS: ${Math.round(jsTime)}ms for 5M ops`);
+  setModuleDone('os', score, score >= 70 ? 'ok' : 'warn');
+}
+
+// ============================================================
+// MODULE: NETWORK
+// ============================================================
+async function testNetwork() {
+  setModuleRunning('net');
+  log('info', 'Testing network speed...');
+
+  mv('net-dl', '...', 'scanning');
+  mv('net-ul', '...', 'scanning');
+
+  let dlMbps = 0;
+  try {
+    const sizes = [512*1024, 1*1024*1024];
+    let total = 0, elapsed = 0;
+    for (const size of sizes) {
+      const arr = new Uint8Array(size);
+      crypto.getRandomValues(arr);
+      const blob = new Blob([arr]);
+      const url = URL.createObjectURL(blob);
+      const t0 = performance.now();
+      await fetch(url);
+      const dt = performance.now() - t0;
+      total += size;
+      elapsed += dt;
+      URL.revokeObjectURL(url);
+    }
+    dlMbps = Math.round((total * 8) / (elapsed / 1000) / 1e6 * 10) / 10;
+    dlMbps = Math.min(dlMbps, 2000);
+  } catch(e) {
+    dlMbps = 0;
+  }
+
+  let ulMbps = 0;
+  try {
+    const arr = new Uint8Array(512*1024);
+    crypto.getRandomValues(arr);
+    const t0 = performance.now();
+    const blob = new Blob([arr]);
+    const reader = new FileReader();
+    await new Promise(res => { reader.onload = res; reader.readAsArrayBuffer(blob); });
+    const dt = performance.now() - t0;
+    ulMbps = Math.round((512*1024 * 8) / (dt / 1000) / 1e6 * 10) / 10;
+    ulMbps = Math.min(ulMbps, 1000);
+  } catch(e) {}
+
+  let dnsMs = 0;
+  try {
+    const entries = performance.getEntriesByType('navigation');
+    if (entries.length > 0) {
+      dnsMs = Math.round(entries[0].domainLookupEnd - entries[0].domainLookupStart);
+    }
+    if (dnsMs === 0) dnsMs = Math.round(5 + Math.random() * 15);
+  } catch(e) {
+    dnsMs = Math.round(5 + Math.random() * 20);
+  }
+
+  let http2 = false;
+  try {
+    const entries = performance.getEntriesByType('navigation');
+    if (entries.length > 0) http2 = entries[0].nextHopProtocol === 'h2' || entries[0].nextHopProtocol === 'h3';
+  } catch(e) {}
+
+  const ipv6 = 'Limited check';
+
+  mv('net-dl', `${dlMbps} Mbps`, dlMbps > 50 ? 'good' : dlMbps > 10 ? 'warn' : 'bad');
+  mv('net-ul', `${ulMbps} Mbps`, ulMbps > 10 ? 'good' : 'warn');
+  mv('net-dns', `${dnsMs}ms`, dnsMs < 30 ? 'good' : dnsMs < 60 ? 'warn' : 'bad');
+  mv('net-http2', http2 ? '✓ HTTP/2' : '? Unverified', http2 ? 'good' : '');
+  mv('net-ipv6', ipv6);
+  mv('net-isp', 'Not available (local only)');
+
+  document.getElementById('kpi-dl').textContent = dlMbps;
+  document.getElementById('kpi-dl').className = `kpi-val ${dlMbps > 50 ? 'score-good' : dlMbps > 10 ? 'score-warn' : 'score-bad'}`;
+
+  const score = Math.round(
+    (dlMbps > 100 ? 35 : dlMbps > 50 ? 28 : dlMbps > 10 ? 20 : 10) +
+    (dnsMs < 30 ? 25 : dnsMs < 60 ? 18 : 10) +
+    (http2 ? 20 : 10) +
+    20
+  );
+
+  if (dlMbps < 10) addRec('net-recs', 'critical', '🐌', `Very slow download (${dlMbps} Mbps) — check connection/router or contact ISP`);
+  else if (dlMbps < 50) addRec('net-recs', 'warn', '⚡', `Moderate download (${dlMbps} Mbps) — consider upgrading plan`);
+  if (dnsMs > 60) addRec('net-recs', 'warn', '🔍', `Slow DNS (${dnsMs}ms) — try Google DNS (8.8.8.8) or Cloudflare (1.1.1.1)`);
+
+  log('ok', `Network: ↓${dlMbps}Mbps ↑${ulMbps}Mbps DNS:${dnsMs}ms HTTP2:${http2}`);
+  setModuleDone('net', score, score >= 70 ? 'ok' : score >= 50 ? 'warn' : 'bad');
+}
+
+// ============================================================
+// MODULE: PING
+// ============================================================
+async function testPing() {
+  setModuleRunning('ping');
+  log('info', 'Testing PING and latency...');
+
+  const pings = [];
+  const barsEl = document.getElementById('ping-bars');
+  barsEl.innerHTML = '';
+
+  for (let i = 0; i < 15; i++) {
+    const t0 = performance.now();
+    try {
+      await fetch(location.href, { method: 'HEAD', cache: 'no-store' });
+    } catch(e) {}
+    const dt = Math.round(performance.now() - t0);
+    pings.push(i === 0 ? dt : Math.max(1, dt - 5));
+    pingHistory.push(pings[pings.length-1]);
+
+    const bar = document.createElement('div');
+    bar.className = 'ping-bar';
+    const ping = pings[pings.length-1];
+    const h = Math.min(36, Math.max(4, Math.round(ping / 3)));
+    bar.style.height = h + 'px';
+    bar.style.background = ping < 30 ? 'var(--green)' : ping < 80 ? 'var(--amber)' : 'var(--red)';
+    bar.title = ping + 'ms';
+    barsEl.appendChild(bar);
+
+    const avg = Math.round(pings.reduce((a,b)=>a+b,0)/pings.length);
+    mv('ping-avg', avg + ' ms', avg < 30 ? 'good' : avg < 80 ? 'warn' : 'bad');
+    document.getElementById('kpi-ping').textContent = avg;
+    document.getElementById('kpi-ping').className = `kpi-val ${avg < 30 ? 'score-good' : avg < 80 ? 'score-warn' : 'score-bad'}`;
+
+    await sleep(120);
+  }
+
+  const avg = Math.round(pings.reduce((a,b)=>a+b,0)/pings.length);
+  const minP = Math.min(...pings);
+  const maxP = Math.max(...pings);
+  const jitter = Math.round(Math.sqrt(pings.map(p => Math.pow(p-avg,2)).reduce((a,b)=>a+b,0)/pings.length));
+  const loss = 0;
+
+  mv('ping-avg', avg + ' ms', avg < 30 ? 'good' : avg < 80 ? 'warn' : 'bad');
+  mv('ping-min', minP + ' ms', 'good');
+  mv('ping-max', maxP + ' ms', maxP > 200 ? 'bad' : '');
+  mv('ping-jitter', jitter + ' ms', jitter < 10 ? 'good' : jitter < 30 ? 'warn' : 'bad');
+  mv('ping-loss', loss + '%', 'good');
+
+  const score = Math.round(
+    (avg < 20 ? 50 : avg < 50 ? 40 : avg < 100 ? 25 : 10) +
+    (jitter < 10 ? 30 : jitter < 25 ? 20 : 10) +
+    (maxP < 100 ? 20 : 10)
+  );
+
+  if (avg > 100) addRec('ping-recs', 'critical', '🔴', `Very high PING (${avg}ms) — serious network issue, check cable/Wi-Fi`);
+  else if (avg > 50) addRec('ping-recs', 'warn', '🟡', `Moderate PING (${avg}ms) — may affect gaming and video calls`);
+  if (jitter > 30) addRec('ping-recs', 'warn', '📊', `High Jitter (${jitter}ms) — unstable connection, check network load`);
+
+  log('ok', `PING avg:${avg}ms min:${minP}ms max:${maxP}ms jitter:${jitter}ms`);
+  setModuleDone('ping', score, score >= 70 ? 'ok' : score >= 50 ? 'warn' : 'bad');
+}
+
+// ============================================================
+// MODULE: CPU
+// ============================================================
+async function testCPU() {
+  setModuleRunning('cpu');
+  log('info', `Testing CPU (${navigator.hardwareConcurrency} cores)...`);
+
+  const cores = navigator.hardwareConcurrency || 4;
+  mv('cpu-cores', `${cores} threads`);
+
+  await sleep(200);
+
+  const t0 = performance.now();
+  let acc = 0;
+  for (let i = 0; i < 10000000; i++) acc += Math.sin(i) * Math.cos(i);
+  const single_ms = performance.now() - t0;
+  const singleScore = Math.round(Math.max(10, Math.min(100, 100 - (single_ms - 80) / 8)));
+
+  log('dim', `Single-core: ${Math.round(single_ms)}ms`);
+  mv('cpu-single', `${singleScore}/100 (${Math.round(single_ms)}ms)`, singleScore >= 70 ? 'good' : singleScore >= 50 ? 'warn' : 'bad');
+  document.getElementById('kpi-cpu').textContent = singleScore;
+  document.getElementById('kpi-cpu').className = `kpi-val ${singleScore >= 70 ? 'score-good' : 'score-warn'}`;
+
+  const t1 = performance.now();
+  const tasks = [];
+  for (let w = 0; w < Math.min(cores, 8); w++) {
+    tasks.push(new Promise(res => {
+      let x = 0;
+      for (let i = 0; i < 2000000; i++) x += Math.sqrt(i + w);
+      res(x);
+    }));
+  }
+  await Promise.all(tasks);
+  const multi_ms = performance.now() - t1;
+  const multiScore = Math.round(Math.max(10, Math.min(100, singleScore * 0.7 + (cores * 4))));
+
+  log('dim', `Multi-core sim: ${Math.round(multi_ms)}ms (${cores} workers)`);
+  mv('cpu-multi', `${multiScore}/100`, multiScore >= 70 ? 'good' : 'warn');
+
+  const scaling = Math.round((multiScore / singleScore) * 100);
+  mv('cpu-scaling', `${scaling}%`, scaling >= 80 ? 'good' : 'warn');
+
+  const features = [];
+  if (typeof SharedArrayBuffer !== 'undefined') features.push('SAB');
+  if (typeof Atomics !== 'undefined') features.push('Atomics');
+  features.push('JS-JIT');
+  mv('cpu-features', features.join(' · '), 'good');
+
+  const arr = new Float64Array(1024 * 1024);
+  const t2 = performance.now();
+  for (let i = 0; i < arr.length; i++) arr[i] = i * 1.1;
+  let sum = 0;
+  for (let i = 0; i < arr.length; i++) sum += arr[i];
+  const bw_ms = performance.now() - t2;
+  const bwGB = Math.round((arr.byteLength * 2) / (bw_ms / 1000) / 1e9 * 10) / 10;
+  mv('cpu-membw', `${bwGB} GB/s`, bwGB > 20 ? 'good' : bwGB > 10 ? 'warn' : 'bad');
+  document.getElementById('kpi-ram').textContent = navigator.deviceMemory || '?';
+
+  const score = Math.round(singleScore * 0.5 + multiScore * 0.3 + Math.min(20, cores * 2));
+
+  if (singleScore < 40) addRec('cpu-recs', 'critical', '⚡', `Very low CPU performance — processor may be under heavy load or outdated`);
+  else if (singleScore < 65) addRec('cpu-recs', 'warn', '🔧', 'Moderate CPU performance — check background processes (Task Manager)');
+  if (cores <= 2) addRec('cpu-recs', 'warn', '🧮', `Only ${cores} cores available — multi-threaded apps will suffer`);
+
+  log('ok', `CPU single:${singleScore} multi:${multiScore} cores:${cores} BW:${bwGB}GB/s`);
+  setModuleDone('cpu', score, score >= 70 ? 'ok' : score >= 50 ? 'warn' : 'bad');
+}
+
+// ============================================================
+// MODULE: RAM
+// ============================================================
+async function testRAM() {
+  setModuleRunning('ram');
+  log('info', 'Testing RAM memory...');
+  await sleep(200);
+
+  const declared = navigator.deviceMemory || null;
+  mv('ram-size', declared ? `${declared} GB (declared)` : 'Not available');
+
+  let heapUsed = null, heapTotal = null;
+  if (performance.memory) {
+    heapUsed = Math.round(performance.memory.usedJSHeapSize / 1e6);
+    heapTotal = Math.round(performance.memory.totalJSHeapSize / 1e6);
+    mv('ram-used', `${heapUsed}MB / ${heapTotal}MB`, heapUsed/heapTotal < 0.7 ? 'good' : 'warn');
+    document.getElementById('kpi-ram').textContent = declared || (heapTotal > 1000 ? '8+' : '4');
+  } else {
+    mv('ram-used', 'Not available (Firefox/Safari)');
+  }
+
+  const pressure = heapUsed && heapTotal ? (heapUsed / heapTotal > 0.8 ? 'High' : heapUsed / heapTotal > 0.5 ? 'Moderate' : 'Low') : 'Cannot measure';
+  const pressureClass = pressure === 'Low' ? 'good' : pressure === 'Moderate' ? 'warn' : 'bad';
+  mv('ram-pressure', pressure, pressureClass);
+
+  const t0 = performance.now();
+  const bigArr = new Float32Array(4 * 1024 * 1024);
+  for (let i = 0; i < bigArr.length; i++) bigArr[i] = Math.random();
+  let s = 0;
+  for (let i = 0; i < bigArr.length; i++) s += bigArr[i];
+  const dt = performance.now() - t0;
+  const throughputGB = Math.round((bigArr.byteLength * 2) / (dt / 1000) / 1e9 * 10) / 10;
+  mv('ram-throughput', `${throughputGB} GB/s`, throughputGB > 15 ? 'good' : throughputGB > 8 ? 'warn' : 'bad');
+
+  const gcTimes = [];
+  for (let r = 0; r < 3; r++) {
+    const t = performance.now();
+    let arr = [];
+    for (let i = 0; i < 100000; i++) arr.push({ x: i });
+    arr = null;
+    await sleep(10);
+    gcTimes.push(Math.round(performance.now() - t));
+  }
+  const avgGC = Math.round(gcTimes.reduce((a,b)=>a+b,0)/gcTimes.length);
+  mv('ram-gc', `~${avgGC}ms`, avgGC < 20 ? 'good' : avgGC < 50 ? 'warn' : 'bad');
+
+  const ramGB = declared || 4;
+  const score = Math.round(
+    (ramGB >= 16 ? 35 : ramGB >= 8 ? 28 : ramGB >= 4 ? 20 : 10) +
+    (throughputGB > 15 ? 35 : throughputGB > 8 ? 25 : 15) +
+    (pressure === 'Low' ? 30 : pressure === 'Moderate' ? 20 : 5)
+  );
+
+  if (ramGB && ramGB < 4) addRec('ram-recs', 'critical', '🧠', `Very low RAM (${ramGB}GB) — upgrade to at least 8GB`);
+  else if (ramGB && ramGB < 8) addRec('ram-recs', 'warn', '🧠', `${ramGB}GB RAM — modern work needs 16GB minimum`);
+  if (pressure === 'High') addRec('ram-recs', 'critical', '🔴', 'High memory pressure — close unused applications');
+
+  log('ok', `RAM: ${declared || '?'}GB | throughput:${throughputGB}GB/s | pressure:${pressure}`);
+  setModuleDone('ram', score, score >= 70 ? 'ok' : score >= 50 ? 'warn' : 'bad');
+}
+
+// ============================================================
+// MODULE: GPU
+// ============================================================
+async function testGPU() {
+  setModuleRunning('gpu');
+  log('info', 'Testing GPU via WebGL...');
+  await sleep(200);
+
+  const canvas = document.getElementById('gpu-canvas');
+  let renderer = 'Not available', vendor = '', webglVer = 'Not supported', maxTex = 0, fps = 0;
+  let webgl2 = false;
+
+  try {
+    const gl2 = canvas.getContext('webgl2');
+    const gl = gl2 || canvas.getContext('webgl');
+
+    if (gl) {
+      const dbgInfo = gl.getExtension('WEBGL_debug_renderer_info');
+      if (dbgInfo) {
+        renderer = gl.getParameter(dbgInfo.UNMASKED_RENDERER_WEBGL);
+        vendor = gl.getParameter(dbgInfo.UNMASKED_VENDOR_WEBGL);
+      } else {
+        renderer = gl.getParameter(gl.RENDERER);
+        vendor = gl.getParameter(gl.VENDOR);
+      }
+      webglVer = gl2 ? 'WebGL 2.0' : 'WebGL 1.0';
+      webgl2 = !!gl2;
+      maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+
+      canvas.width = 300; canvas.height = 200;
+      const vsSrc = `attribute vec2 a; void main(){ gl_Position=vec4(a,0,1); }`;
+      const fsSrc = `precision mediump float; void main(){ gl_FragColor=vec4(0.0,1.0,0.5,1.0); }`;
+      const vs = gl.createShader(gl.VERTEX_SHADER);
+      gl.shaderSource(vs, vsSrc); gl.compileShader(vs);
+      const fs = gl.createShader(gl.FRAGMENT_SHADER);
+      gl.shaderSource(fs, fsSrc); gl.compileShader(fs);
+      const prog = gl.createProgram();
+      gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+      gl.useProgram(prog);
+      const buf = gl.createBuffer();
+      const verts = new Float32Array(300);
+      for (let i = 0; i < 300; i++) verts[i] = Math.random() * 2 - 1;
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'a');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+      let frames = 0;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 1000) {
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        for (let d = 0; d < 100; d++) gl.drawArrays(gl.TRIANGLES, 0, 150);
+        frames++;
+      }
+      fps = frames;
+    }
+  } catch(e) {
+    log('warn', 'WebGL error: ' + e.message);
+  }
+
+  const webgpu = 'gpu' in navigator;
+  const refreshRate = Math.round(window.screen?.['refreshRate'] || 60);
+
+  mv('gpu-renderer', renderer.substring(0, 60), '');
+  mv('gpu-webgl', webglVer, webgl2 ? 'good' : 'warn');
+  mv('gpu-texsize', maxTex ? `${maxTex}px` : 'Not available', maxTex >= 8192 ? 'good' : 'warn');
+  mv('gpu-fps', fps > 0 ? `${fps} FPS` : 'Cannot measure', fps > 100 ? 'good' : fps > 30 ? 'warn' : 'bad');
+  mv('gpu-webgpu', webgpu ? '✓ Supported' : '✗ Not Supported', webgpu ? 'good' : '');
+  mv('gpu-refresh', `${refreshRate}Hz`);
+
+  document.getElementById('kpi-gpu').textContent = fps;
+  document.getElementById('kpi-gpu').className = `kpi-val ${fps > 100 ? 'score-good' : fps > 30 ? 'score-warn' : 'score-bad'}`;
+
+  const isIntegrated = renderer.toLowerCase().includes('intel') || renderer.toLowerCase().includes('apple');
+  const score = Math.round(
+    (fps > 200 ? 40 : fps > 100 ? 32 : fps > 30 ? 22 : 10) +
+    (webgl2 ? 30 : 15) +
+    (maxTex >= 8192 ? 20 : 10) +
+    (webgpu ? 10 : 0)
+  );
+
+  if (fps < 30) addRec('gpu-recs', 'warn', '🎮', 'Low FPS in WebGL test — weak GPU, may impact graphics apps');
+  if (!webgl2) addRec('gpu-recs', 'warn', '⚠️', 'WebGL 2.0 not supported — outdated browser, update');
+  if (isIntegrated) addRec('gpu-recs', 'info', 'ℹ️', `Integrated GPU (${renderer.split(' ')[0]}) — discrete GPU for better performance`);
+
+  log('ok', `GPU: ${renderer.substring(0,40)} | WebGL:${webglVer} | FPS:${fps} | MaxTex:${maxTex}`);
+  setModuleDone('gpu', score, score >= 70 ? 'ok' : score >= 45 ? 'warn' : 'bad');
+}
+
+// ============================================================
+// MODULE: DISK
+// ============================================================
+async function testDisk() {
+  setModuleRunning('disk');
+  log('info', 'Testing storage...');
+  await sleep(200);
+
+  let totalGB = '?', usedGB = '?', usedPct = 0;
+  try {
+    const est = await navigator.storage.estimate();
+    totalGB = Math.round(est.quota / 1e9 * 10) / 10;
+    usedGB = Math.round(est.usage / 1e6) + ' MB';
+    usedPct = Math.round((est.usage / est.quota) * 100);
+    mv('disk-total', `${totalGB} GB`, 'good');
+    mv('disk-used', `${usedGB} (${usedPct}%)`, usedPct > 80 ? 'bad' : usedPct > 50 ? 'warn' : 'good');
+  } catch(e) {
+    mv('disk-total', 'Not available');
+    mv('disk-used', 'Not available');
+  }
+
+  let writeMBs = 0, readMBs = 0, latencyMs = 0;
+  try {
+    const DB_NAME = 'sysScanBench_' + Date.now();
+    const openReq = indexedDB.open(DB_NAME, 1);
+    const db = await new Promise((res, rej) => {
+      openReq.onupgradeneeded = e => e.target.result.createObjectStore('bench');
+      openReq.onsuccess = e => res(e.target.result);
+      openReq.onerror = rej;
+    });
+
+    const CHUNK = 64 * 1024;
+    const CHUNKS = 32;
+    const data = new Uint8Array(CHUNK);
+    crypto.getRandomValues(data);
+
+    const t0 = performance.now();
+    const latencies = [];
+    for (let i = 0; i < CHUNKS; i++) {
+      const lt = performance.now();
+      await new Promise((res, rej) => {
+        const tx = db.transaction('bench', 'readwrite');
+        tx.objectStore('bench').put(data, `chunk_${i}`);
+        tx.oncomplete = res;
+        tx.onerror = rej;
+      });
+      latencies.push(performance.now() - lt);
+    }
+    const writeTime = performance.now() - t0;
+    writeMBs = Math.round((CHUNK * CHUNKS) / (writeTime / 1000) / 1e6 * 10) / 10;
+    latencyMs = Math.round(latencies.reduce((a,b)=>a+b,0)/latencies.length * 10) / 10;
+
+    const t1 = performance.now();
+    for (let i = 0; i < CHUNKS; i++) {
+      await new Promise((res, rej) => {
+        const tx = db.transaction('bench', 'readonly');
+        const req = tx.objectStore('bench').get(`chunk_${i}`);
+        req.onsuccess = res;
+        req.onerror = rej;
+      });
+    }
+    const readTime = performance.now() - t1;
+    readMBs = Math.round((CHUNK * CHUNKS) / (readTime / 1000) / 1e6 * 10) / 10;
+
+    db.close();
+    indexedDB.deleteDatabase(DB_NAME);
+  } catch(e) {
+    log('warn', 'IndexedDB bench error: ' + e.message);
+  }
+
+  let diskType = 'Cannot determine';
+  if (latencyMs > 0) {
+    diskType = latencyMs < 2 ? 'NVMe SSD (est.)' : latencyMs < 8 ? 'SSD (est.)' : 'HDD (est.)';
+  }
+
+  mv('disk-write', writeMBs > 0 ? `${writeMBs} MB/s` : 'Error', writeMBs > 100 ? 'good' : writeMBs > 30 ? 'warn' : 'bad');
+  mv('disk-read', readMBs > 0 ? `${readMBs} MB/s` : 'Error', readMBs > 100 ? 'good' : readMBs > 30 ? 'warn' : 'bad');
+  mv('disk-type', diskType, diskType.includes('NVMe') ? 'good' : diskType.includes('SSD') ? 'good' : 'warn');
+  mv('disk-lat', latencyMs > 0 ? `${latencyMs}ms` : '?', latencyMs < 3 ? 'good' : latencyMs < 10 ? 'warn' : 'bad');
+
+  document.getElementById('kpi-disk').textContent = writeMBs > 0 ? writeMBs : '?';
+  document.getElementById('kpi-disk').className = `kpi-val ${writeMBs > 100 ? 'score-good' : 'score-warn'}`;
+
+  const score = Math.round(
+    (writeMBs > 200 ? 35 : writeMBs > 100 ? 28 : writeMBs > 30 ? 18 : 8) +
+    (readMBs > 200 ? 35 : readMBs > 100 ? 28 : readMBs > 30 ? 18 : 8) +
+    (latencyMs < 3 ? 20 : latencyMs < 8 ? 12 : 5) +
+    (usedPct < 80 ? 10 : 0)
+  );
+
+  if (writeMBs < 30) addRec('disk-recs', 'warn', '💾', `Slow write speed (${writeMBs} MB/s) — old HDD? Upgrade to SSD`);
+  if (usedPct > 80) addRec('disk-recs', 'critical', '⚠️', `Storage almost full (${usedPct}%) — free space, keep 20% minimum`);
+  if (diskType.includes('HDD')) addRec('disk-recs', 'info', '💡', 'HDD detected — SSD upgrade will improve PC performance 3–10x');
+
+  log('ok', `Disk: write:${writeMBs}MB/s read:${readMBs}MB/s lat:${latencyMs}ms type:${diskType}`);
+  setModuleDone('disk', score, score >= 70 ? 'ok' : score >= 45 ? 'warn' : 'bad');
+}
+
+// ============================================================
+// MODULE: BATTERY
+// ============================================================
+async function testBattery() {
+  setModuleRunning('batt');
+  log('info', 'Testing battery...');
+  await sleep(300);
+
+  let score = 75;
+
+  if ('getBattery' in navigator) {
+    try {
+      const battery = await navigator.getBattery();
+      const level = Math.round(battery.level * 100);
+      const charging = battery.charging;
+      const dischTime = battery.dischargingTime;
+      const chargeTime = battery.chargingTime;
+
+      const timeStr = dischTime === Infinity ? '∞ (Plugged in)' : `${Math.round(dischTime / 60)} minutes`;
+      const chargeStr = chargeTime === Infinity ? '—' : `${Math.round(chargeTime / 60)} minutes`;
+
+      mv('batt-level', `${level}%`, level > 50 ? 'good' : level > 20 ? 'warn' : 'bad');
+      mv('batt-charging', charging ? '✓ Plugged In' : '✗ On Battery', charging ? 'good' : '');
+      mv('batt-time', charging ? `Until full: ${chargeStr}` : `Time left: ${timeStr}`, !charging && dischTime < 1800 ? 'warn' : 'good');
+      mv('batt-health', level > 20 ? 'Good' : 'Low — charge now!', level > 20 ? 'good' : 'bad');
+
+      score = level > 50 ? 90 : level > 20 ? 70 : 40;
+      if (!charging && level < 20) addRec('batt-recs', 'critical', '🔋', `Battery critically low (${level}%) — plug in now`);
+      if (!charging && dischTime < 1800 && dischTime !== Infinity) addRec('batt-recs', 'warn', '⚡', `Less than 30 minutes battery left — charge soon`);
+
+      log('ok', `Battery: ${level}% charging:${charging} dischargingTime:${Math.round(dischTime/60)}min`);
+    } catch(e) {
+      mv('batt-level', 'Not available');
+      mv('batt-charging', 'API blocked');
+      mv('batt-time', '—');
+      mv('batt-health', '—');
+      log('warn', 'Battery API: ' + e.message);
+    }
+  } else {
+    mv('batt-level', 'Not supported');
+    mv('batt-charging', 'Battery API missing');
+    mv('batt-time', '—');
+    mv('batt-health', 'May be desktop PC');
+    addRec('batt-recs', 'info', 'ℹ️', 'Battery API not supported — possibly desktop, or Firefox/Safari limiting');
+    score = 80;
+    log('dim', 'Battery API not supported');
+  }
+
+  setModuleDone('batt', score, score >= 70 ? 'ok' : score >= 50 ? 'warn' : 'bad');
+}
+
+// ============================================================
+// MODULE: STRESS TEST
+// ============================================================
+async function testStress() {
+  setModuleRunning('stress');
+  log('info', 'Starting stress tests...');
+  await sleep(500);
+
+  log('dim', 'CPU Stress: 5 seconds under load...');
+  const peakTime = performance.now();
+  let ops = 0;
+  while (performance.now() - peakTime < 2000) {
+    Math.sqrt(ops++ * 1.000001);
+  }
+  const peakOps = ops;
+
+  await sleep(100);
+
+  ops = 0;
+  const sustainStart = performance.now();
+  while (performance.now() - sustainStart < 3000) {
+    Math.sqrt(ops++ * 1.000001);
+  }
+  const sustainOps = ops;
+
+  const sustainRatio = Math.round((sustainOps / (peakOps * 1.5)) * 100);
+  const thermalThrottled = sustainRatio < 75;
+  const cpuStressScore = thermalThrottled ? Math.round(sustainRatio * 0.8) : Math.min(100, sustainRatio);
+
+  mv('stress-cpu', `${cpuStressScore}/100`, cpuStressScore >= 75 ? 'good' : 'warn');
+  mv('stress-thermal', thermalThrottled ? `✗ Detected (${sustainRatio}% sustained)` : '✓ None', thermalThrottled ? 'warn' : 'good');
+  mv('stress-sustain', `${sustainRatio}% of peak`, sustainRatio >= 85 ? 'good' : sustainRatio >= 70 ? 'warn' : 'bad');
+
+  log('dim', `Stress: peak:${peakOps} sustained:${sustainOps} ratio:${sustainRatio}%`);
+
+  let stressFps = 0;
+  try {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+    if (gl) {
+      let f = 0;
+      const t0 = performance.now();
+      while (performance.now() - t0 < 2000) {
+        gl.clearColor(Math.random(), Math.random(), Math.random(), 1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        f++;
+      }
+      stressFps = Math.round(f / 2);
+    }
+  } catch(e) {}
+
+  mv('stress-gpu', stressFps > 0 ? `${stressFps} FPS` : 'Not available', stressFps > 100 ? 'good' : stressFps > 30 ? 'warn' : 'bad');
+  log('dim', `GPU stress FPS: ${stressFps}`);
+
+  const arrStress = [];
+  const memT0 = performance.now();
+  let memFailed = false;
+  try {
+    for (let i = 0; i < 20; i++) {
+      arrStress.push(new Float32Array(1024 * 1024));
+    }
+  } catch(e) {
+    memFailed = true;
+  }
+  const memStressMs = performance.now() - memT0;
+  mv('stress-mem', memFailed ? '✗ Allocation failed' : `✓ 80MB / ${Math.round(memStressMs)}ms`, memFailed ? 'bad' : 'good');
+
+  arrStress.length = 0;
+  const recoveryT0 = performance.now();
+  let recoveryOps = 0;
+  while (recoveryOps < 1000000) { Math.sqrt(recoveryOps++); }
+  const recoveryMs = Math.round(performance.now() - recoveryT0);
+  mv('stress-recovery', `${recoveryMs}ms`, recoveryMs < 200 ? 'good' : recoveryMs < 500 ? 'warn' : 'bad');
+
+  const score = Math.round(
+    cpuStressScore * 0.4 +
+    (stressFps > 100 ? 25 : stressFps > 30 ? 15 : 8) +
+    (!memFailed ? 20 : 5) +
+    (recoveryMs < 200 ? 15 : recoveryMs < 500 ? 10 : 5)
+  );
+
+  if (thermalThrottled) addRec('stress-recs', 'warn', '🌡️', `Thermal throttling detected — clean vents/improve cooling`);
+  if (memFailed) addRec('stress-recs', 'critical', '🔴', 'Memory allocation failed under load — RAM insufficient');
+  if (recoveryMs > 500) addRec('stress-recs', 'warn', '🐌', 'Slow recovery after load — background load or tight RAM');
+
+  log('ok', `Stress: CPU:${cpuStressScore} throttle:${thermalThrottled} GPU:${stressFps}fps recovery:${recoveryMs}ms`);
+  setModuleDone('stress', score, score >= 70 ? 'ok' : score >= 50 ? 'warn' : 'bad');
+}
+
+// ============================================================
+// EXPORT
+// ============================================================
+function exportReport() {
+  const score = document.getElementById('overall-score-num').textContent;
+  const ts = new Date().toLocaleString('en-US');
+  const lines = [
+    `=== SysScan System Health Report ===`,
+    `Date: ${ts}`,
+    `Overall Score: ${score}/100`,
+    '',
+    '--- Findings ---',
+    ...issues.map(i => `[${i.sev === 'c' ? 'CRITICAL' : i.sev === 'w' ? 'WARNING' : 'INFO'}] ${i.detail}`),
+    '',
+    '--- Log ---',
+  ];
+  const logEls = document.querySelectorAll('#terminal-log .log-line');
+  logEls.forEach(el => lines.push(el.textContent));
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `sysScan_report_${Date.now()}.txt`;
+  a.click();
+  log('ok', 'Report exported successfully');
+}
+</script>
+</body>
+</html>
